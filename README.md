@@ -52,7 +52,7 @@ The bot reads its settings from a file called `.env`. The steps below create it 
 |---|---|---|
 | `DISCORD_TOKEN` | yes | Your bot token |
 | `LOG_CHANNEL_ID` | no | Channel that gets the join and leave log |
-| `TTS_LANGUAGE` | no | Google Translate language code such as `en`, `de` or `fr`. Default is `en` |
+| `TTS_LANGUAGE` | no | Google Translate voice, such as `en-US`, `en-GB`, `en-AU`, `de` or `fr`. Default is `en-US`. Plain `en` changes accent with the location of your server |
 
 ## Run it
 
