@@ -16,7 +16,7 @@ It's written in Rust with [serenity](https://github.com/serenity-rs/serenity) an
 
 - [Create the bot on Discord](#create-the-bot-on-discord)
 - [Settings](#settings)
-- [Run it](#run-it): [Docker](#docker), [Linux](#linux-without-docker), [Windows](#windows)
+- [Run it](#run-it): [Railway](#railway), [Docker](#docker), [Linux](#linux-without-docker), [Windows](#windows)
 - [Usage](#usage)
 - [Updating](#updating)
 - [Troubleshooting](#troubleshooting)
@@ -42,7 +42,7 @@ For the log channel, turn on **Developer Mode** in Discord under Settings > Adva
 
 ## Settings
 
-The bot reads its settings from a file called `.env`. The steps below create it from `.env.example`.
+The bot reads its settings from a file called `.env`. The steps below create it from `.env.example`. On Railway you enter them as variables instead.
 
 | Setting | Required | What it does |
 |---|---|---|
@@ -51,6 +51,17 @@ The bot reads its settings from a file called `.env`. The steps below create it 
 | `TTS_LANGUAGE` | no | Google Translate language code such as `en`, `de` or `fr`. Default is `en` |
 
 ## Run it
+
+### Railway
+
+[Railway](https://railway.com) runs the bot for you, so your own PC can stay off. Railway charges for usage, so check its [pricing](https://railway.com/pricing) first. [`railway.json`](railway.json) holds the build and restart settings.
+
+1. [Fork this repo](https://github.com/theprodogy/TTsBot/fork), unless it's your own.
+2. On Railway, create a new project, choose to deploy from a GitHub repo and pick your fork.
+3. Open the service's **Variables** tab and add `DISCORD_TOKEN`. Add `LOG_CHANNEL_ID` and `TTS_LANGUAGE` if you want them.
+4. Deploy the changes. The first build takes a few minutes. The deploy log should then show `logged in as` and your bot's name.
+
+The bot isn't a website, so it needs no domain, port or health check. Keep it at one replica, because a second one would answer every command twice. Leave **Static Outbound IPs** off: Railway blocks the UDP traffic Discord voice needs when they're on.
 
 ### Docker
 
@@ -161,6 +172,8 @@ The log channel only receives events from the server it belongs to. If the bot i
 
 ## Updating
 
+On Railway, sync your fork on GitHub and Railway deploys the new version.
+
 With Docker:
 
 ```sh
@@ -174,10 +187,10 @@ Without Docker, stop the bot, then run `git pull` and `cargo build --release`, a
 
 | Problem | Fix |
 |---|---|
-| `DISCORD_TOKEN is missing` | Create `.env` in the folder you start the bot from and fill in the token |
+| `DISCORD_TOKEN is missing` | Create `.env` in the folder you start the bot from and fill in the token. On Railway, add it under **Variables** and deploy |
 | `Disallowed gateway intents` or similar | Turn on **Message Content Intent** in the Developer Portal |
 | The bot ignores `!join` | Give it View Channel and Send Messages in that text channel |
-| "I could not join that voice channel" | Give it Connect and Speak in that voice channel. Your host must also allow outgoing UDP |
+| "I could not join that voice channel" | Give it Connect and Speak in that voice channel. Your host must also allow outgoing UDP. On Railway, turn off Static Outbound IPs |
 | It joins but says nothing | Check the console. `Google did not return speech` means Google is blocking or limiting your server's IP address, or `TTS_LANGUAGE` is wrong |
 | Nothing arrives in the log channel | Check the ID and the bot's permissions there |
 | The build fails at `libopus_sys` | Install CMake and a C compiler. On Windows, also clone into a short path such as `C:\TTsBot` |

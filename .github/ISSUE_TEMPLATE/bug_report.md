@@ -8,6 +8,6 @@ labels: bug
 
 **Steps to reproduce**
 
-**How do you run the bot?** (Docker, Linux or Windows)
+**How do you run the bot?** (Railway, Docker, Linux or Windows)
 
 **Console output** (remove your bot token)
