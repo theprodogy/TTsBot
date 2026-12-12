@@ -4,7 +4,7 @@ use serenity::{
 };
 
 use super::{Bot, sessions::Session};
-use crate::speech::{clean, split};
+use crate::speech::{announce, clean, split};
 
 const MAX_QUEUED: usize = 20;
 
@@ -25,12 +25,28 @@ pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
     };
 
     let _turn = bot.turn.lock().await;
+    let user = msg.author.id;
+    let text = if bot.sessions.is_speaker(guild, user) {
+        text
+    } else {
+        let nick = msg
+            .member
+            .as_ref()
+            .and_then(|member| member.nick.as_deref());
+        let name = nick.unwrap_or_else(|| msg.author.display_name());
+        announce([name, &msg.author.name], &text)
+    };
     for part in split(&text) {
         if !bot.sessions.is_current(guild, session.id) {
             return;
         }
         match bot.voice.speak(&part).await {
-            Ok(audio) => play(bot, guild, session, audio).await,
+            Ok(audio) => {
+                if !play(bot, guild, session, audio).await {
+                    return;
+                }
+                bot.sessions.set_speaker(guild, user);
+            }
             Err(error) => {
                 eprintln!("Google did not return speech: {error}");
                 return;
@@ -39,17 +55,18 @@ pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
     }
 }
 
-async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Vec<u8>) {
+async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Vec<u8>) -> bool {
     let Some(call) = bot.calls.get(guild) else {
-        return;
+        return false;
     };
     let mut call = call.lock().await;
     if !bot.sessions.is_current(guild, session.id) {
-        return;
+        return false;
     }
     if call.queue().len() >= MAX_QUEUED {
         eprintln!("[server {guild}] too many messages waiting, skipped one");
-        return;
+        return false;
     }
     call.enqueue_input(audio.into()).await;
+    true
 }

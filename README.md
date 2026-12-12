@@ -52,7 +52,7 @@ The bot reads its settings from a file called `.env`. The steps below create it 
 |---|---|---|
 | `DISCORD_TOKEN` | yes | Your bot token |
 | `LOG_CHANNEL_ID` | no | Channel that gets the join and leave log |
-| `TTS_LANGUAGE` | no | Google Translate voice, such as `en-US`, `en-GB`, `en-AU`, `de` or `fr`. Default is `en-US`. Plain `en` changes accent with the location of your server |
+| `TTS_LANGUAGE` | no | Google Translate voice, such as `en-GB`, `en-US`, `en-AU`, `de` or `fr`. Default is `en-GB`. Plain `en` changes accent with the location of your server |
 
 ## Run it
 
@@ -160,6 +160,8 @@ The bot runs until you close the window or press Ctrl+C.
 | `!leave` | Stops talking and leaves |
 
 Anyone who can write in a channel the bot sees can use both.
+
+When someone new starts talking, the bot says their name first, as in "Alex said: hello". It doesn't repeat the name until another person writes something.
 
 The bot skips other bots and anything starting with `!`. Links are read as "link", custom emoji by their name, and code blocks are left out. It reads the first 400 characters of a message.
 

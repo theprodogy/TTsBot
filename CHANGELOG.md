@@ -8,6 +8,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 - `!join` and `!leave`
 - Reading a text channel out loud with the Google Translate voice
+- Speaker names, said when a different person starts talking
 - Optional log channel for joins, leaves, moves and disconnects
 - Railway config
 - Railway, Docker, Linux and Windows hosting guide

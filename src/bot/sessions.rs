@@ -3,13 +3,14 @@ use std::{
     sync::{Mutex, MutexGuard, PoisonError},
 };
 
-use serenity::all::{ChannelId, GuildId};
+use serenity::all::{ChannelId, GuildId, UserId};
 
 #[derive(Clone, Copy)]
 pub struct Session {
     pub id: u64,
     pub text: ChannelId,
     pub voice: ChannelId,
+    pub speaker: Option<UserId>,
 }
 
 #[derive(Default)]
@@ -30,7 +31,13 @@ impl Sessions {
         let mut state = self.state();
         state.last_id += 1;
         let id = state.last_id;
-        state.active.insert(guild, Session { id, text, voice });
+        let session = Session {
+            id,
+            text,
+            voice,
+            speaker: None,
+        };
+        state.active.insert(guild, session);
     }
 
     pub fn get(&self, guild: GuildId) -> Option<Session> {
@@ -45,6 +52,17 @@ impl Sessions {
         if let Some(session) = self.state().active.get_mut(&guild) {
             session.voice = voice;
         }
+    }
+
+    pub fn set_speaker(&self, guild: GuildId, speaker: UserId) {
+        if let Some(session) = self.state().active.get_mut(&guild) {
+            session.speaker = Some(speaker);
+        }
+    }
+
+    pub fn is_speaker(&self, guild: GuildId, user: UserId) -> bool {
+        self.get(guild)
+            .is_some_and(|session| session.speaker == Some(user))
     }
 
     pub fn is_current(&self, guild: GuildId, id: u64) -> bool {
@@ -70,6 +88,20 @@ mod tests {
         assert!(!sessions.is_current(GUILD, first));
         sessions.start(GUILD, TEXT, VOICE);
         assert!(!sessions.is_current(GUILD, first));
+    }
+
+    #[test]
+    fn only_the_latest_speaker_is_remembered_until_rejoining() {
+        let (alex, sam) = (UserId::new(4), UserId::new(5));
+        let sessions = Sessions::default();
+        sessions.start(GUILD, TEXT, VOICE);
+        assert!(!sessions.is_speaker(GUILD, alex));
+        sessions.set_speaker(GUILD, alex);
+        assert!(sessions.is_speaker(GUILD, alex));
+        sessions.set_speaker(GUILD, sam);
+        assert!(!sessions.is_speaker(GUILD, alex));
+        sessions.start(GUILD, TEXT, VOICE);
+        assert!(!sessions.is_speaker(GUILD, sam));
     }
 
     #[test]
