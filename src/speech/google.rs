@@ -48,7 +48,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "needs internet access"]
     async fn returns_audio_songbird_can_play() {
-        let voice = GoogleVoice::new("en-US".to_owned()).unwrap();
+        let voice = GoogleVoice::new("en-GB".to_owned()).unwrap();
         let audio = voice.speak("Hello there, how are you?").await.unwrap();
         let input = Input::from(audio)
             .make_playable_async(codecs::get_codec_registry(), codecs::get_probe())

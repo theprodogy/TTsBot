@@ -26,7 +26,7 @@ impl Config {
             .transpose()
             .map_err(|_| "LOG_CHANNEL_ID must be a channel ID, numbers only")?
             .map(|id| ChannelId::new(id.get()));
-        let language = value("TTS_LANGUAGE").unwrap_or_else(|| "en-US".to_owned());
+        let language = value("TTS_LANGUAGE").unwrap_or_else(|| "en-GB".to_owned());
         Ok(Self {
             token,
             log_channel,
@@ -58,7 +58,7 @@ mod tests {
         let config = parse(" token ", "").unwrap();
         assert_eq!(config.token, "token");
         assert_eq!(config.log_channel, None);
-        assert_eq!(config.language, "en-US");
+        assert_eq!(config.language, "en-GB");
     }
 
     #[test]
