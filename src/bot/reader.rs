@@ -1,0 +1,55 @@
+use serenity::{
+    all::{Context, GuildId, Message},
+    utils::{ContentSafeOptions, content_safe},
+};
+
+use super::{Bot, sessions::Session};
+use crate::speech::{clean, split};
+
+const MAX_QUEUED: usize = 20;
+
+#[expect(deprecated)]
+pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
+    let Some(session) = bot.sessions.get(guild) else {
+        return;
+    };
+    if session.text != msg.channel_id {
+        return;
+    }
+    let options = ContentSafeOptions::new()
+        .display_as_member_from(guild)
+        .show_discriminator(false);
+    let text = content_safe(&ctx.cache, &msg.content, &options, &msg.mentions);
+    let Some(text) = clean(&text) else {
+        return;
+    };
+
+    let _turn = bot.turn.lock().await;
+    for part in split(&text) {
+        if !bot.sessions.is_current(guild, session.id) {
+            return;
+        }
+        match bot.voice.speak(&part).await {
+            Ok(audio) => play(bot, guild, session, audio).await,
+            Err(error) => {
+                eprintln!("Google did not return speech: {error}");
+                return;
+            }
+        }
+    }
+}
+
+async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Vec<u8>) {
+    let Some(call) = bot.calls.get(guild) else {
+        return;
+    };
+    let mut call = call.lock().await;
+    if !bot.sessions.is_current(guild, session.id) {
+        return;
+    }
+    if call.queue().len() >= MAX_QUEUED {
+        eprintln!("[server {guild}] too many messages waiting, skipped one");
+        return;
+    }
+    call.enqueue_input(audio.into()).await;
+}
