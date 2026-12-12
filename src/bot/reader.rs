@@ -2,9 +2,10 @@ use serenity::{
     all::{Context, GuildId, Message},
     utils::{ContentSafeOptions, content_safe},
 };
+use songbird::input::Input;
 
 use super::{Bot, sessions::Session};
-use crate::speech::{announce, clean, split};
+use crate::speech::{announce, clean, decode, split};
 
 const MAX_QUEUED: usize = 20;
 
@@ -42,7 +43,14 @@ pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
             return;
         }
         match bot.voice.speak(&part).await {
-            Ok(audio) => {
+            Ok(mp3) => {
+                let audio = match decode(mp3) {
+                    Ok(audio) => audio,
+                    Err(error) => {
+                        eprintln!("could not decode the speech: {error}");
+                        return;
+                    }
+                };
                 if !play(bot, guild, session, audio).await {
                     return;
                 }
@@ -56,7 +64,7 @@ pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
     }
 }
 
-async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Vec<u8>) -> bool {
+async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Input) -> bool {
     let Some(call) = bot.calls.get(guild) else {
         return false;
     };
@@ -68,6 +76,6 @@ async fn play(bot: &Bot, guild: GuildId, session: Session, audio: Vec<u8>) -> bo
         eprintln!("[server {guild}] too many messages waiting, skipped one");
         return false;
     }
-    call.enqueue_input(audio.into()).await;
+    call.enqueue_input(audio).await;
     true
 }
