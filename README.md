@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="assets/logo.png" alt="TTsBot logo" width="200">
+</p>
+
 # TTsBot
 
 A free, open source alternative to hosted text-to-speech bots like TTS Bot. It reads a Discord text channel out loud in voice, using the female Google Translate voice.
