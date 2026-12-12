@@ -1,4 +1,5 @@
 mod announce;
+mod brighten;
 mod clean;
 mod decode;
 mod google;

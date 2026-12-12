@@ -9,15 +9,15 @@ use symphonia::core::{
 };
 use symphonia::default::{codecs::MpaDecoder, formats::MpaReader};
 
-use super::upsample::upsample;
+use super::{brighten::brighten, upsample::upsample};
 
 pub fn decode(mp3: Vec<u8>) -> Result<Input> {
     let (samples, rate) = samples(mp3)?;
-    let bytes: Vec<u8> = upsample(&samples)
-        .into_iter()
-        .flat_map(f32::to_le_bytes)
-        .collect();
-    Ok(RawAdapter::new(Cursor::new(bytes), rate * 2, 1).into())
+    let rate = rate * 2;
+    let mut samples = upsample(&samples);
+    brighten(&mut samples, rate);
+    let bytes: Vec<u8> = samples.into_iter().flat_map(f32::to_le_bytes).collect();
+    Ok(RawAdapter::new(Cursor::new(bytes), rate, 1).into())
 }
 
 fn samples(mp3: Vec<u8>) -> Result<(Vec<f32>, u32)> {
