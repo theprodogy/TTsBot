@@ -1,28 +1,37 @@
+use std::sync::Arc;
+
 use serenity::all::{ChannelId, Context, CreateAllowedMentions, CreateMessage, GuildId};
 
 use super::Event;
+use crate::settings::Settings;
 
 pub struct Audit {
-    channel: Option<ChannelId>,
+    default_channel: Option<ChannelId>,
+    settings: Arc<Settings>,
 }
 
 impl Audit {
-    pub const fn new(channel: Option<ChannelId>) -> Self {
-        Self { channel }
+    pub const fn new(default_channel: Option<ChannelId>, settings: Arc<Settings>) -> Self {
+        Self {
+            default_channel,
+            settings,
+        }
+    }
+
+    fn channel(&self, ctx: &Context, guild: GuildId) -> Option<ChannelId> {
+        if let Some(channel) = self.settings.get(guild).log_channel {
+            return Some(channel);
+        }
+        let channel = self.default_channel?;
+        let server = ctx.cache.guild(guild)?;
+        server.channels.contains_key(&channel).then_some(channel)
     }
 
     pub async fn send(&self, ctx: &Context, guild: GuildId, event: &Event) {
         println!("[server {guild}] {event}");
-        let Some(channel) = self.channel else {
+        let Some(channel) = self.channel(ctx, guild) else {
             return;
         };
-        let same_server = ctx
-            .cache
-            .guild(guild)
-            .is_some_and(|guild| guild.channels.contains_key(&channel));
-        if !same_server {
-            return;
-        }
         let message = CreateMessage::new()
             .content(event.to_string())
             .allowed_mentions(CreateAllowedMentions::new());

@@ -3789,6 +3789,8 @@ dependencies = [
  "dotenvy",
  "regex",
  "reqwest",
+ "serde",
+ "serde_json",
  "serenity",
  "songbird",
  "symphonia",

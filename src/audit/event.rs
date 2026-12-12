@@ -35,6 +35,18 @@ pub enum Event {
     Disconnected {
         voice: ChannelId,
     },
+    ChannelAdded {
+        user: UserId,
+        text: ChannelId,
+    },
+    ChannelRemoved {
+        user: UserId,
+        text: ChannelId,
+    },
+    LogChannelSet {
+        user: UserId,
+        text: ChannelId,
+    },
 }
 
 impl Display for Event {
@@ -67,6 +79,19 @@ impl Display for Event {
             }
             Self::Disconnected { voice } => {
                 write!(f, "disconnected from <#{voice}> without `!leave`")
+            }
+            Self::ChannelAdded { user, text } => {
+                write!(
+                    f,
+                    "`!addchannel` by <@{user}>: <#{text}> is now a TTS channel"
+                )
+            }
+            Self::ChannelRemoved { user, text } => write!(
+                f,
+                "`!removechannel` by <@{user}>: <#{text}> is no longer a TTS channel"
+            ),
+            Self::LogChannelSet { user, text } => {
+                write!(f, "`!logtts` by <@{user}>: the log goes to <#{text}>")
             }
         }
     }

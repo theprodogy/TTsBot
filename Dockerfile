@@ -7,5 +7,7 @@ RUN cargo build --release --locked
 
 FROM debian:bookworm-slim
 COPY --from=build /app/target/release/ttsbot /usr/local/bin/ttsbot
+RUN install -d -o nobody /data
+ENV DATA_DIR=/data
 USER nobody
 CMD ["ttsbot"]

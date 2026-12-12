@@ -9,7 +9,7 @@ A free, open source alternative to hosted text-to-speech bots like TTS Bot. It r
 [![CI](https://github.com/theprodogy/TTsBot/actions/workflows/ci.yml/badge.svg)](https://github.com/theprodogy/TTsBot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Type `!join` while you're in a voice channel and the bot joins you. It then reads every message in the text channel you typed in until someone types `!leave`. You host it yourself with your own bot token, so there is no premium tier and nothing to pay for. It can also write every join and leave to a log channel.
+Type `!join` while you're in a voice channel and the bot joins you. It then reads every message in that text channel, plus any TTS channels you've added, until someone types `!leave`. You host it yourself with your own bot token, so there is no premium tier and nothing to pay for. It can also write every join and leave to a log channel.
 
 It's written in Rust with [serenity](https://github.com/serenity-rs/serenity) and [songbird](https://github.com/serenity-rs/songbird). Songbird handles the end-to-end encryption Discord now requires for voice.
 
@@ -42,7 +42,7 @@ It's written in Rust with [serenity](https://github.com/serenity-rs/serenity) an
 
 The link asks for View Channels, Send Messages, Read Message History, Connect and Speak.
 
-For the log channel, turn on **Developer Mode** in Discord under Settings > Advanced, right-click the channel and pick **Copy Channel ID**. The bot needs View Channel and Send Messages there.
+Once the bot is online, type `!logtts` in the channel that should get the log. The bot needs View Channel and Send Messages there.
 
 ## Settings
 
@@ -51,8 +51,9 @@ The bot reads its settings from a file called `.env`. The steps below create it 
 | Setting | Required | What it does |
 |---|---|---|
 | `DISCORD_TOKEN` | yes | Your bot token |
-| `LOG_CHANNEL_ID` | no | Channel that gets the join and leave log |
+| `LOG_CHANNEL_ID` | no | Log channel to use until someone types `!logtts` |
 | `TTS_LANGUAGE` | no | Google Translate voice, such as `en-GB`, `en-US`, `en-AU`, `de` or `fr`. Default is `en-GB`. Plain `en` changes accent with the location of your server |
+| `DATA_DIR` | no | Folder for the saved TTS and log channels. Default is `data`. A Railway volume is used automatically |
 
 ## Run it
 
@@ -62,8 +63,9 @@ The bot reads its settings from a file called `.env`. The steps below create it 
 
 1. [Fork this repo](https://github.com/theprodogy/TTsBot/fork), unless it's your own.
 2. On Railway, create a new project, choose to deploy from a GitHub repo and pick your fork.
-3. Open the service's **Variables** tab and add `DISCORD_TOKEN`. Add `LOG_CHANNEL_ID` and `TTS_LANGUAGE` if you want them.
-4. Deploy the changes. The first build takes a few minutes. The deploy log should then show `logged in as` and your bot's name.
+3. Open the service's **Variables** tab and add `DISCORD_TOKEN`. Add `TTS_LANGUAGE` if you want another voice.
+4. Add a volume, so the bot remembers its TTS and log channels: right-click the project canvas, create a volume for the bot's service and use `/data` as the mount path. Then add the variable `RAILWAY_RUN_UID` with the value `0`, which lets the bot write to it.
+5. Deploy the changes. The first build takes a few minutes. The deploy log should then show `logged in as` and your bot's name.
 
 The bot isn't a website, so it needs no domain, port or health check. Keep it at one replica, because a second one would answer every command twice. Leave **Static Outbound IPs** off: Railway blocks the UDP traffic Discord voice needs when they're on.
 
@@ -158,8 +160,11 @@ The bot runs until you close the window or press Ctrl+C.
 |---|---|
 | `!join` | Joins your voice channel and starts reading this text channel. Use it again elsewhere to move the bot |
 | `!leave` | Stops talking and leaves |
+| `!addchannel` | Makes this text channel a TTS channel. The bot reads all TTS channels whenever it's in voice |
+| `!removechannel` | Stops this from being a TTS channel |
+| `!logtts` | Sends the log to this channel |
 
-Anyone who can write in a channel the bot sees can use both.
+Anyone who can write in a channel the bot sees can use `!join` and `!leave`. The other three need the Manage Server permission. TTS and log channels are saved separately for each server.
 
 When someone new starts talking, the bot says their name first, as in "Alex said: hello". It doesn't repeat the name until another person writes something.
 
@@ -172,9 +177,10 @@ The log channel gets lines like these, with clickable names:
 !leave by @sam in #general: left Lounge
 !join by @kim in #general failed: not in a voice channel
 disconnected from Lounge without !leave
+!addchannel by @alex: #tts is now a TTS channel
 ```
 
-The log channel only receives events from the server it belongs to. If the bot is on several servers, the rest show up in its console.
+Everything in the log also shows up in the bot's console.
 
 ## Updating
 
@@ -198,7 +204,9 @@ Without Docker, stop the bot, then run `git pull` and `cargo build --release`, a
 | The bot ignores `!join` | Give it View Channel and Send Messages in that text channel |
 | "I could not join that voice channel" | Give it Connect and Speak in that voice channel. Your host must also allow outgoing UDP. On Railway, turn off Static Outbound IPs |
 | It joins but says nothing | Check the console. `Google did not return speech` means Google is blocking or limiting your server's IP address, or `TTS_LANGUAGE` is wrong |
-| Nothing arrives in the log channel | Check the ID and the bot's permissions there |
+| Nothing arrives in the log channel | Type `!logtts` there and check the bot's permissions |
+| The bot forgets its channels after a deploy | Add a volume as described under [Railway](#railway) |
+| "I could not save that" | The bot can't write to its data folder. On Railway, set `RAILWAY_RUN_UID` to `0` |
 | The build fails at `libopus_sys` | Install CMake and a C compiler. On Windows, also clone into a short path such as `C:\TTsBot` |
 
 ## Building and testing

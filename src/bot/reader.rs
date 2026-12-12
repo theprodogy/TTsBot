@@ -13,7 +13,8 @@ pub async fn read(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
     let Some(session) = bot.sessions.get(guild) else {
         return;
     };
-    if session.text != msg.channel_id {
+    let channel = msg.channel_id;
+    if session.text != channel && !bot.settings.get(guild).tts_channels.contains(&channel) {
         return;
     }
     let options = ContentSafeOptions::new()

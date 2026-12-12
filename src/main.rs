@@ -2,14 +2,16 @@ mod audit;
 mod bot;
 mod commands;
 mod config;
+mod settings;
 mod speech;
 
-use std::{process::ExitCode, sync::Arc};
+use std::{env, process::ExitCode, sync::Arc};
 
 use audit::Audit;
 use bot::Bot;
 use config::Config;
 use serenity::all::{Client, GatewayIntents};
+use settings::Settings;
 use songbird::Songbird;
 use speech::GoogleVoice;
 
@@ -33,11 +35,20 @@ async fn run() -> Result<(), Error> {
         return Err("the .env file could not be read, check it against .env.example".into());
     }
     let config = Config::from_env()?;
+    let settings = Settings::load(&config.folder)
+        .map_err(|error| format!("could not read {}: {error}", config.folder.display()))?;
+    let settings = Arc::new(settings);
+    if env::var_os("RAILWAY_ENVIRONMENT_ID").is_some()
+        && env::var_os("RAILWAY_VOLUME_MOUNT_PATH").is_none()
+    {
+        eprintln!("no volume attached, the next deploy forgets all TTS and log channels");
+    }
     let calls = Songbird::serenity();
     let bot = Bot::new(
         Arc::clone(&calls),
-        Audit::new(config.log_channel),
+        Audit::new(config.log_channel, Arc::clone(&settings)),
         GoogleVoice::new(config.language)?,
+        settings,
     );
     let intents = GatewayIntents::GUILDS
         | GatewayIntents::GUILD_MESSAGES

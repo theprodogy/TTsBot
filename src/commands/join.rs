@@ -27,8 +27,9 @@ pub async fn join(bot: &Bot, ctx: &Context, msg: &Message, guild: GuildId) {
                 call.queue().stop();
                 bot.sessions.start(guild, text, voice);
             }
-            let answer =
-                format!("Joined <#{voice}>. I read messages from this channel until `!leave`.");
+            let answer = format!(
+                "Joined <#{voice}>. I read this channel and all TTS channels until `!leave`."
+            );
             reply(ctx, msg, &answer).await;
             match before {
                 Some(before) if before.voice != voice => Event::Moved {

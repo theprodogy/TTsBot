@@ -8,6 +8,7 @@ use super::{reader, sessions::Sessions};
 use crate::{
     audit::{Audit, Event},
     commands,
+    settings::Settings,
     speech::GoogleVoice,
 };
 
@@ -16,17 +17,24 @@ pub struct Bot {
     pub sessions: Sessions,
     pub audit: Audit,
     pub voice: GoogleVoice,
+    pub settings: Arc<Settings>,
     pub turn: Mutex<()>,
     gate: Mutex<()>,
 }
 
 impl Bot {
-    pub fn new(calls: Arc<Songbird>, audit: Audit, voice: GoogleVoice) -> Self {
+    pub fn new(
+        calls: Arc<Songbird>,
+        audit: Audit,
+        voice: GoogleVoice,
+        settings: Arc<Settings>,
+    ) -> Self {
         Self {
             calls,
             sessions: Sessions::default(),
             audit,
             voice,
+            settings,
             turn: Mutex::default(),
             gate: Mutex::default(),
         }
@@ -51,12 +59,19 @@ impl EventHandler for Bot {
             return;
         }
         let command = msg.content.split_whitespace().next().unwrap_or_default();
-        if command.eq_ignore_ascii_case("!join") {
-            let _gate = self.gate.lock().await;
-            commands::join(self, &ctx, &msg, guild).await;
-        } else if command.eq_ignore_ascii_case("!leave") {
-            let _gate = self.gate.lock().await;
-            commands::leave(self, &ctx, &msg, guild).await;
+        match command.to_ascii_lowercase().as_str() {
+            "!join" => {
+                let _gate = self.gate.lock().await;
+                commands::join(self, &ctx, &msg, guild).await;
+            }
+            "!leave" => {
+                let _gate = self.gate.lock().await;
+                commands::leave(self, &ctx, &msg, guild).await;
+            }
+            "!addchannel" => commands::add_channel(self, &ctx, &msg, guild).await,
+            "!removechannel" => commands::remove_channel(self, &ctx, &msg, guild).await,
+            "!logtts" => commands::log_channel(self, &ctx, &msg, guild).await,
+            _ => {}
         }
     }
 

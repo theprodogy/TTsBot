@@ -1,4 +1,4 @@
-use std::{env, num::NonZeroU64};
+use std::{env, num::NonZeroU64, path::PathBuf};
 
 use serenity::all::ChannelId;
 
@@ -6,6 +6,7 @@ pub struct Config {
     pub token: String,
     pub log_channel: Option<ChannelId>,
     pub language: String,
+    pub folder: PathBuf,
 }
 
 impl Config {
@@ -27,10 +28,15 @@ impl Config {
             .map_err(|_| "LOG_CHANNEL_ID must be a channel ID, numbers only")?
             .map(|id| ChannelId::new(id.get()));
         let language = value("TTS_LANGUAGE").unwrap_or_else(|| "en-GB".to_owned());
+        let folder = value("RAILWAY_VOLUME_MOUNT_PATH")
+            .or_else(|| value("DATA_DIR"))
+            .unwrap_or_else(|| "data".to_owned())
+            .into();
         Ok(Self {
             token,
             log_channel,
             language,
+            folder,
         })
     }
 }
@@ -59,6 +65,21 @@ mod tests {
         assert_eq!(config.token, "token");
         assert_eq!(config.log_channel, None);
         assert_eq!(config.language, "en-GB");
+    }
+
+    #[test]
+    fn an_attached_volume_wins_over_the_default_folder() {
+        let folder = |volume: Option<&str>| {
+            let config = Config::parse(|name| match name {
+                "DISCORD_TOKEN" => Some("token".to_owned()),
+                "RAILWAY_VOLUME_MOUNT_PATH" => volume.map(str::to_owned),
+                "DATA_DIR" => Some("/data".to_owned()),
+                _ => None,
+            });
+            config.unwrap().folder
+        };
+        assert_eq!(folder(Some("/volume")), PathBuf::from("/volume"));
+        assert_eq!(folder(None), PathBuf::from("/data"));
     }
 
     #[test]
