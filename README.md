@@ -1,0 +1,205 @@
+# TTsBot
+
+A free, open source alternative to hosted text-to-speech bots like TTS Bot. It reads a Discord text channel out loud in voice, using the female Google Translate voice.
+
+[![CI](https://github.com/theprodogy/TTsBot/actions/workflows/ci.yml/badge.svg)](https://github.com/theprodogy/TTsBot/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Type `!join` while you're in a voice channel and the bot joins you. It then reads every message in the text channel you typed in until someone types `!leave`. You host it yourself with your own bot token, so there is no premium tier and nothing to pay for. It can also write every join and leave to a log channel.
+
+It's written in Rust with [serenity](https://github.com/serenity-rs/serenity) and [songbird](https://github.com/serenity-rs/songbird). Songbird handles the end-to-end encryption Discord now requires for voice.
+
+> [!IMPORTANT]
+> Every message the bot reads is sent to Google to be turned into speech. Tell the people on your server. The bot uses the same unofficial address as the Google Translate website, so Google can rate limit or change it at any time.
+
+## Contents
+
+- [Create the bot on Discord](#create-the-bot-on-discord)
+- [Settings](#settings)
+- [Run it](#run-it): [Docker](#docker), [Linux](#linux-without-docker), [Windows](#windows)
+- [Usage](#usage)
+- [Updating](#updating)
+- [Troubleshooting](#troubleshooting)
+- [Building and testing](#building-and-testing)
+- [Contributing](#contributing)
+- [Credits](#credits)
+- [License](#license)
+
+## Create the bot on Discord
+
+1. Open the [Discord Developer Portal](https://discord.com/developers/applications) and click **New Application**.
+2. On the **Bot** page, turn on **Message Content Intent** and save. Without it the bot can't start.
+3. On the same page, click **Reset Token** and copy the token. Anyone who has it controls your bot, so never post or commit it.
+4. On the **General Information** page, copy the **Application ID**. Put it into this link in place of `YOUR_APP_ID`, then open the link to invite the bot:
+
+   ```text
+   https://discord.com/oauth2/authorize?client_id=YOUR_APP_ID&scope=bot&permissions=3214336
+   ```
+
+The link asks for View Channels, Send Messages, Read Message History, Connect and Speak.
+
+For the log channel, turn on **Developer Mode** in Discord under Settings > Advanced, right-click the channel and pick **Copy Channel ID**. The bot needs View Channel and Send Messages there.
+
+## Settings
+
+The bot reads its settings from a file called `.env`. The steps below create it from `.env.example`.
+
+| Setting | Required | What it does |
+|---|---|---|
+| `DISCORD_TOKEN` | yes | Your bot token |
+| `LOG_CHANNEL_ID` | no | Channel that gets the join and leave log |
+| `TTS_LANGUAGE` | no | Google Translate language code such as `en`, `de` or `fr`. Default is `en` |
+
+## Run it
+
+### Docker
+
+You need [Git](https://git-scm.com/downloads) and [Docker](https://docs.docker.com/get-started/get-docker/) with Compose.
+
+```sh
+git clone https://github.com/theprodogy/TTsBot.git
+cd TTsBot
+cp .env.example .env
+```
+
+Fill in `.env`, then start the bot:
+
+```sh
+docker compose up -d --build
+```
+
+`docker compose logs -f` should show `logged in as` and your bot's name. `docker compose down` stops it. It restarts by itself after a crash or reboot.
+
+### Linux without Docker
+
+These commands are for Debian and Ubuntu. Install the build tools and [Rust](https://rustup.rs) 1.88 or newer:
+
+```sh
+sudo apt install -y git curl build-essential cmake
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+Open a new terminal, then get the bot:
+
+```sh
+git clone https://github.com/theprodogy/TTsBot.git
+cd TTsBot
+cp .env.example .env
+```
+
+Fill in `.env` and start it:
+
+```sh
+cargo run --release
+```
+
+To keep it running after you log out, create `/etc/systemd/system/ttsbot.service`. Change `YOUR_USER` and the paths to match your system:
+
+```ini
+[Unit]
+Description=TTsBot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=YOUR_USER
+WorkingDirectory=/home/YOUR_USER/TTsBot
+ExecStart=/home/YOUR_USER/TTsBot/target/release/ttsbot
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```sh
+sudo systemctl enable --now ttsbot
+journalctl -u ttsbot -f
+```
+
+### Windows
+
+1. Install [Git](https://git-scm.com/downloads), [CMake](https://cmake.org/download/) and [Rust](https://rustup.rs). When the Rust installer offers to install the Visual Studio C++ build tools, accept.
+2. Open a new PowerShell window and run:
+
+   ```powershell
+   git clone https://github.com/theprodogy/TTsBot.git
+   cd TTsBot
+   Copy-Item .env.example .env
+   notepad .env
+   ```
+
+3. Fill in the file, save it and start the bot:
+
+   ```powershell
+   cargo run --release
+   ```
+
+The bot runs until you close the window or press Ctrl+C.
+
+## Usage
+
+| Command | What it does |
+|---|---|
+| `!join` | Joins your voice channel and starts reading this text channel. Use it again elsewhere to move the bot |
+| `!leave` | Stops talking and leaves |
+
+Anyone who can write in a channel the bot sees can use both.
+
+The bot skips other bots and anything starting with `!`. Links are read as "link", custom emoji by their name, and code blocks are left out. It reads the first 400 characters of a message.
+
+The log channel gets lines like these, with clickable names:
+
+```text
+!join by @alex in #general: joined Lounge
+!leave by @sam in #general: left Lounge
+!join by @kim in #general failed: not in a voice channel
+disconnected from Lounge without !leave
+```
+
+The log channel only receives events from the server it belongs to. If the bot is on several servers, the rest show up in its console.
+
+## Updating
+
+With Docker:
+
+```sh
+git pull
+docker compose up -d --build
+```
+
+Without Docker, stop the bot, then run `git pull` and `cargo build --release`, and start it again.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `DISCORD_TOKEN is missing` | Create `.env` in the folder you start the bot from and fill in the token |
+| `Disallowed gateway intents` or similar | Turn on **Message Content Intent** in the Developer Portal |
+| The bot ignores `!join` | Give it View Channel and Send Messages in that text channel |
+| "I could not join that voice channel" | Give it Connect and Speak in that voice channel. Your host must also allow outgoing UDP |
+| It joins but says nothing | Check the console. `Google did not return speech` means Google is blocking or limiting your server's IP address, or `TTS_LANGUAGE` is wrong |
+| Nothing arrives in the log channel | Check the ID and the bot's permissions there |
+| The build fails at `libopus_sys` | Install CMake and a C compiler. On Windows, also clone into a short path such as `C:\TTsBot` |
+
+## Building and testing
+
+```sh
+cargo fmt --check
+cargo clippy --all-targets -- -D warnings
+cargo test
+```
+
+`cargo test -- --ignored` also requests real speech from Google and checks that songbird can play it.
+
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Credits
+
+Made by [revsies](https://github.com/theprodogy). Thanks to the serenity and songbird projects. The voice belongs to Google, and this project has no connection to Google, Discord or TTS Bot.
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,14 @@
+# Changelog
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [Unreleased]
+
+### Added
+
+- `!join` and `!leave`
+- Reading a text channel out loud with the Google Translate voice
+- Optional log channel for joins, leaves, moves and disconnects
+- Docker, Linux and Windows hosting guide
+
+[Unreleased]: https://github.com/theprodogy/TTsBot/commits/main
